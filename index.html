@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="RGC">
+<title>Statics of Rigid Bodies | Parallel Forces Solver</title>
+<style>
+:root{--navy:#102c3e;--gold:#e5bf54;--bg:#eef5f6;--paper:#fff;--ink:#173445;--muted:#536d79;--line:#d4e1e5;--blue:#27647e;--load:#b63e39;--reaction:#19735e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Arial,Helvetica,sans-serif}
+header{background:var(--navy);color:white;border-bottom:4px solid var(--gold);padding:24px max(20px,calc((100% - 1080px)/2))}
+header h1{font-size:clamp(20px,3vw,27px);margin:0 0 4px}header p{margin:0;color:#d3e4eb;font-size:13px}
+main{max-width:1080px;margin:28px auto;padding:0 18px 30px}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 15px #102c3e0a;overflow:hidden}
+.intro{padding:24px 26px 17px;border-bottom:1px solid var(--line)}
+h2{font-size:21px;margin:0 0 8px}h3{font-size:15px;margin:0 0 12px}p{margin:0 0 10px}.source{font-size:12px;color:var(--muted);margin:0 0 12px}.problem{max-width:850px;margin:0}
+.work{padding:22px 26px;display:grid;grid-template-columns:1.12fr 1fr;gap:24px;align-items:start}
+.diagram{background:#f5f9fa;border:1px solid var(--line);border-radius:9px;padding:13px;min-width:0}
+.diagram h3{margin-bottom:2px}svg{display:block;width:100%;height:auto;min-height:150px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:var(--load)}.legend span:nth-child(2):before{background:var(--reaction)}
+.note{font-size:12px;color:var(--muted);margin:9px 0 0}
+.controls{min-width:0}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+label{display:block;font-size:12px;font-weight:700;margin-bottom:3px}
+input{font:inherit;font-size:14px;width:100%;min-width:0;border:1px solid #bfcfd5;background:#fff;border-radius:5px;padding:8px 9px;color:var(--ink)}
+input:focus{outline:2px solid #76a7bd;outline-offset:1px}
+input[aria-invalid=true]{border-color:var(--load);background:#fff7f7}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+button{font:inherit;font-size:13px;font-weight:700;border:1px solid var(--blue);border-radius:5px;padding:7px 13px;background:#fff;color:var(--blue);cursor:pointer}button:hover{background:#e7f1f5}
+.status{font-size:12px;color:var(--reaction)}.status.error{color:#a42d2d;font-weight:700}
+.results{background:#f4f9fa;border-top:1px solid var(--line);padding:22px 26px 24px}
+.result-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.result{background:var(--navy);border-top:3px solid var(--gold);border-radius:7px;padding:13px 15px;min-width:0}
+.result small{display:block;color:#d4e4ec;font-size:12px}.result strong{display:block;color:var(--gold);font-size:clamp(17px,2.4vw,24px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.steps{display:grid;gap:9px}.step{background:white;border-left:3px solid var(--blue);padding:9px 12px;border-radius:3px;font-size:14px}.step b{display:block;margin-bottom:3px}.equation{font-family:Consolas,'Courier New',monospace;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.check{font-size:13px;color:var(--muted);margin:12px 0 0}
+footer{text-align:center;margin:16px 0 0;font-size:12px;color:var(--muted)}
+@media(max-width:760px){.work{grid-template-columns:1fr;gap:18px}.intro,.work,.results{padding:17px}.result-grid{grid-template-columns:1fr}.result strong{font-size:22px}main{margin:16px auto}}
+@media print{body{background:white}main{max-width:none;margin:0}.sheet{box-shadow:none}.actions{display:none}header{padding:16px}.work{gap:12px}}
+select.p2-unit-select{font:inherit;font-size:14px;width:100%;border:1px solid #bfcfd5;background:white;border-radius:5px;padding:8px 9px;color:var(--ink)}.p2-unit-row{margin-bottom:12px}.p2-unit-select:focus{outline:2px solid #76a7bd;outline-offset:1px}
+.sheet+.sheet{margin-top:24px}.p2-span{display:block;border:1px solid var(--line);border-radius:5px;padding:8px 9px;background:#eef4f6;font-size:14px;color:var(--muted);min-height:39px}
+.p3-table-wrap{overflow-x:auto}.p3-table{border-collapse:collapse;width:100%;background:white;font-size:13px}.p3-table th,.p3-table td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}.p3-table th:first-child,.p3-table td:first-child{text-align:left}.p3-table th{background:#e6f0f3}.sheet+.sheet{margin-top:24px}.p2-span{display:block;border:1px solid var(--line);border-radius:5px;padding:8px 9px;background:#eef4f6;min-height:39px}
+</style>
+</head>
+<body>
+<header><h1>Statics of Rigid Bodies — Interactive Solver Portfolio</h1><p><strong style="color:#e5bf54">RGC</strong> &nbsp;|&nbsp; Parallel Forces: Types, Supports and Connections &nbsp; | &nbsp; SI calculations (kN, m, kN·m) | Metric and imperial force and length inputs</p></header>
+<main>
+<section class="sheet" id="solver-p1" aria-labelledby="p1-title">
+<div class="intro">
+<h2 id="p1-title">Problem P1: Overhanging Beam Support Reactions</h2>
+<p class="source">Based on Beer et al., Vector Mechanics for Engineers: Statics and Dynamics, 12th ed., Sample Problem 4.2, p. 180. Values converted to SI units.</p>
+<p class="problem">A horizontal beam is supported by a roller at A and a pin at B. Three downward concentrated loads act on the beam, including two on the right overhang in the original configuration. Neglect the beam weight and determine the support reactions.</p>
+</div>
+<div class="work">
+<div class="diagram">
+<h3>Live free-body diagram</h3>
+<svg id="p1-sketch" viewBox="0 0 520 280" role="img" aria-label="Beam with a roller at A, pin at B, three downward forces and reaction arrows" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="p1-arrow-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b63e39"/></marker>
+<marker id="p1-arrow-reaction" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#19735e"/></marker>
+</defs>
+<g id="p1-drawing"></g>
+</svg>
+<div class="legend"><span>Applied loads</span><span>Support reactions</span></div>
+<p class="note">Sign convention: +x right, +y up, +moment counterclockwise. Load positions are measured from A. Arrow sizes are schematic.</p>
+</div>
+<form class="controls" id="p1-form" novalidate>
+<h3>Problem inputs</h3>
+<div class="p2-unit-row"><label for="p1-unit">Length unit</label><select class="p2-unit-select" id="p1-unit"><option value="m" selected>Meters (m)</option><option value="cm">Centimeters (cm)</option><option value="mm">Millimeters (mm)</option><option value="ft">Feet (ft)</option><option value="in">Inches (in)</option></select><p class="note">Changing either unit converts its inputs automatically. Equilibrium calculations use kN, m and kN·m.</p></div>
+<div class="p2-unit-row"><label for="p1-force-unit">Force unit</label><select class="p2-unit-select" id="p1-force-unit"><option value="kN" selected>Kilonewtons (kN)</option><option value="N">Newtons (N)</option><option value="lb">Pounds-force (lb)</option><option value="kip">Kips (kip)</option></select></div>
+<div class="inputs">
+<div><label id="p1-label-L" for="p1-L">Total beam length L (m)</label><input type="number" id="p1-L" min="0.000001" max="1000000" step="any" value="3.9624" required></div>
+<div><label id="p1-label-b" for="p1-b">Support B distance b (m)</label><input type="number" id="p1-b" min="0.000001" max="1000000" step="any" value="2.7432" required></div>
+<div><label id="p1-label-P1" for="p1-P1">Load P₁ (kN)</label><input type="number" id="p1-P1" min="0" max="1000000" step="any" value="66.7233242289075" required></div>
+<div><label id="p1-label-x1" for="p1-x1">Position x₁ (m)</label><input type="number" id="p1-x1" min="0" max="1000000" step="any" value="0.9144" required></div>
+<div><label id="p1-label-P2" for="p1-P2">Load P₂ (kN)</label><input type="number" id="p1-P2" min="0" max="1000000" step="any" value="26.689329691562996" required></div>
+<div><label id="p1-label-x2" for="p1-x2">Position x₂ (m)</label><input type="number" id="p1-x2" min="0" max="1000000" step="any" value="3.3528" required></div>
+<div><label id="p1-label-P3" for="p1-P3">Load P₃ (kN)</label><input type="number" id="p1-P3" min="0" max="1000000" step="any" value="26.689329691562996" required></div>
+<div><label id="p1-label-x3" for="p1-x3">Position x₃ (m)</label><input type="number" id="p1-x3" min="0" max="1000000" step="any" value="3.9624" required></div>
+</div>
+<div class="actions"><button type="button" id="p1-reset">Reset textbook values</button><span id="p1-status" class="status" role="status" aria-live="polite"></span></div>
+<p class="note">Original values: 15, 6, 6 kips; positions 3, 11, 13 ft; B at 9 ft. 1 kip = 4.448221615 kN; 1 ft = 0.3048 m.</p>
+</form>
+</div>
+<div class="results" aria-live="polite">
+<h3>Calculated support reactions</h3>
+<div class="result-grid">
+<div class="result"><small>Roller A · vertical (Aᵧ)</small><strong id="p1-out-Ay">—</strong></div>
+<div class="result"><small>Pin B · horizontal (Bₓ)</small><strong id="p1-out-Bx">—</strong></div>
+<div class="result"><small>Pin B · vertical (Bᵧ)</small><strong id="p1-out-By">—</strong></div>
+</div>
+<h3>Step-by-step equilibrium calculation</h3>
+<div class="steps" id="p1-steps"></div>
+<p class="check" id="p1-check"></p>
+</div>
+</section>
+<section class="sheet" id="solver-p2" aria-labelledby="p2-title">
+<div class="intro">
+<h2 id="p2-title">Problem P2: Beam with Pin Support and Vertical Cable</h2>
+<p class="source">Based on Beer et al., Vector Mechanics for Engineers: Statics and Dynamics, 12th ed., Problem 4.4, Figure P4.4, p. 190. Values converted to SI units.</p>
+<p class="problem">Five downward concentrated loads act on a horizontal beam. The beam is held at A by a pin and at B by a vertical cable anchored below the beam at C. Neglect the weight of the beam. Determine the reaction components at A and the tension in cable BC.</p>
+</div>
+<div class="work">
+<div class="diagram">
+<h3>Live free-body diagram</h3>
+<svg id="p2-sketch" viewBox="0 0 540 310" role="img" aria-label="Five downward loads, pin reaction at A, and downward cable force at B" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="p2-arrow-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b63e39"/></marker>
+<marker id="p2-arrow-reaction" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#19735e"/></marker>
+</defs><g id="p2-drawing"></g></svg>
+<div class="legend"><span>Applied loads</span><span>Reaction and cable force</span></div>
+<p class="note">Coordinates are measured from the left end (x = 0). Positive moment is counterclockwise. Arrow lengths are schematic. A cable can pull, not push.</p>
+</div>
+<form class="controls" id="p2-form" novalidate>
+<h3>Problem inputs</h3>
+<div class="p2-unit-row"><label for="p2-unit">Length unit</label><select class="p2-unit-select" id="p2-unit"><option value="m" selected>Meters (m)</option><option value="cm">Centimeters (cm)</option><option value="mm">Millimeters (mm)</option><option value="ft">Feet (ft)</option><option value="in">Inches (in)</option></select><p class="note">Changing either unit converts its inputs automatically. Equilibrium calculations use kN, m and kN·m.</p></div>
+<div class="p2-unit-row"><label for="p2-force-unit">Force unit</label><select class="p2-unit-select" id="p2-force-unit"><option value="kN" selected>Kilonewtons (kN)</option><option value="N">Newtons (N)</option><option value="lb">Pounds-force (lb)</option><option value="kip">Kips (kip)</option></select></div>
+<div class="inputs">
+<div><label id="p2-label-L" for="p2-L">Total beam length L (m)</label><input type="number" id="p2-L" min="0.000001" max="1000000" step="any" value="0.7112" required></div>
+<div><label id="p2-label-a" for="p2-a">Pin A position a (m)</label><input type="number" id="p2-a" min="0" max="1000000" step="any" value="0.5588" required></div>
+<div><label id="p2-label-b" for="p2-b">Cable B position b (m)</label><input type="number" id="p2-b" min="0" max="1000000" step="any" value="0.7112" required></div>
+<div><label id="p2-span-label">Distance A to B (m)</label><output id="p2-span" class="p2-span">—</output></div>
+<div><label id="p2-label-P1" for="p2-P1">Load P1 (kN)</label><input type="number" id="p2-P1" min="0" max="1000000" step="any" value="0.0667233242289075" required></div>
+<div><label id="p2-label-x1" for="p2-x1">Position x1 (m)</label><input type="number" id="p2-x1" min="0" max="1000000" step="any" value="0.000000000000" required></div>
+<div><label id="p2-label-P2" for="p2-P2">Load P2 (kN)</label><input type="number" id="p2-P2" min="0" max="1000000" step="any" value="0.08896443230521" required></div>
+<div><label id="p2-label-x2" for="p2-x2">Position x2 (m)</label><input type="number" id="p2-x2" min="0" max="1000000" step="any" value="0.152400000000" required></div>
+<div><label id="p2-label-P3" for="p2-P3">Load P3 (kN)</label><input type="number" id="p2-P3" min="0" max="1000000" step="any" value="0.1556877565341175" required></div>
+<div><label id="p2-label-x3" for="p2-x3">Position x3 (m)</label><input type="number" id="p2-x3" min="0" max="1000000" step="any" value="0.355600000000" required></div>
+<div><label id="p2-label-P4" for="p2-P4">Load P4 (kN)</label><input type="number" id="p2-P4" min="0" max="1000000" step="any" value="0.08896443230521" required></div>
+<div><label id="p2-label-x4" for="p2-x4">Position x4 (m)</label><input type="number" id="p2-x4" min="0" max="1000000" step="any" value="0.558800000000" required></div>
+<div><label id="p2-label-P5" for="p2-P5">Load P5 (kN)</label><input type="number" id="p2-P5" min="0" max="1000000" step="any" value="0.0667233242289075" required></div>
+<div><label id="p2-label-x5" for="p2-x5">Position x5 (m)</label><input type="number" id="p2-x5" min="0" max="1000000" step="any" value="0.711200000000" required></div>
+</div>
+<div class="actions"><button type="button" id="p2-reset">Reset textbook values</button><span id="p2-status" class="status" role="status" aria-live="polite"></span></div>
+<p class="note">Original loads: 15, 20, 35, 20, 15 lb. Original positions: 0, 6, 14, 22, 28 in. Pin A at 22 in; cable B at 28 in. Conversion: 1 lbf = 0.0044482216152605 kN; 1 in = 0.0254 m.</p>
+</form>
+</div>
+<div class="results" aria-live="polite">
+<h3>Calculated reactions and cable tension</h3>
+<div class="result-grid">
+<div class="result"><small>Pin A · horizontal (Aₓ)</small><strong id="p2-out-Ax">—</strong></div>
+<div class="result"><small>Pin A · vertical (Aᵧ)</small><strong id="p2-out-Ay">—</strong></div>
+<div class="result"><small id="p2-tension-label">Cable BC · tension</small><strong id="p2-out-T">—</strong></div>
+</div>
+<h3>Step-by-step equilibrium calculation</h3>
+<div class="steps" id="p2-steps"></div>
+<p class="check" id="p2-check"></p>
+</div>
+</section>
+<section class="sheet" id="solver-p3" aria-labelledby="p3-title">
+<div class="intro">
+<h2 id="p3-title">Problem P3: Beam with Trapezoidal Distributed and Point Loads</h2>
+<p class="source">Based on the supplied Example 2 solution, with default values converted to SI.</p>
+<p class="problem">A beam is supported by a pin at A and a roller at B. Two concentrated loads and a trapezoidal distributed load act vertically downward. Find the support reactions, neglecting the beam's own weight.</p>
+</div>
+<div class="work">
+<div class="diagram"><h3>Live loading diagram</h3>
+<svg id="p3-sketch" viewBox="0 0 540 255" role="img" aria-label="Simply supported beam with trapezoidal distributed load and two point loads" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p3-load-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b63e39"/></marker><marker id="p3-dist-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#27647e"/></marker></defs>
+<g id="p3-drawing"></g></svg>
+<h3>Equivalent free-body diagram</h3>
+<svg id="p3-fbd" viewBox="0 0 540 220" role="img" aria-label="Equivalent concentrated forces with pin and roller reactions" xmlns="http://www.w3.org/2000/svg">
+<defs><marker id="p3-fbd-load" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#b63e39"/></marker><marker id="p3-fbd-reaction" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#19735e"/></marker></defs><g id="p3-equivalent"></g></svg>
+<div class="legend"><span>Downward forces</span><span>Support reactions</span></div>
+<p class="note">All positions are measured from A. Arrows are schematic. Positive moment is counterclockwise.</p></div>
+<form class="controls" id="p3-form" novalidate>
+<h3>Problem inputs</h3>
+<div class="p2-unit-row"><label for="p3-unit">Length unit</label><select class="p2-unit-select" id="p3-unit"><option value="m">Meters (m)</option><option value="cm">Centimeters (cm)</option><option value="mm">Millimeters (mm)</option><option value="ft">Feet (ft)</option><option value="in">Inches (in)</option></select></div>
+<div class="p2-unit-row"><label for="p3-force-unit">Force unit</label><select class="p2-unit-select" id="p3-force-unit"><option value="kN">Kilonewtons (kN)</option><option value="N">Newtons (N)</option><option value="lb">Pounds-force (lb)</option><option value="kip">Kips (kip)</option></select><p class="note">Changing units converts all inputs, including intensity w (force per length), and all output labels automatically.</p></div>
+<div class="inputs"><div><label id="p3-label-L" for="p3-L">Total beam length L (m)</label><input type="number" id="p3-L" min="1e-06" max="1000000" step="any" value="3.048" required></div>
+<div><label id="p3-label-a" for="p3-a">Left rising ramp a (m)</label><input type="number" id="p3-a" min="0" max="1000000" step="any" value="0.9144" required></div>
+<div><label id="p3-label-c" for="p3-c">Flat load width c (m)</label><input type="number" id="p3-c" min="0" max="1000000" step="any" value="1.2192" required></div>
+<div><label id="p3-label-w" for="p3-w">Peak load intensity w (kN/m)</label><input type="number" id="p3-w" min="0" max="1000000" step="any" value="29.187805874412724" required></div>
+<div><label id="p3-label-P1" for="p3-P1">Point load P₁ (kN)</label><input type="number" id="p3-P1" min="0" max="1000000" step="any" value="66.7233242289075" required></div>
+<div><label id="p3-label-x1" for="p3-x1">Position x₁ from A (m)</label><input type="number" id="p3-x1" min="0" max="1000000" step="any" value="0.9144" required></div>
+<div><label id="p3-label-P2" for="p3-P2">Point load P₂ (kN)</label><input type="number" id="p3-P2" min="0" max="1000000" step="any" value="66.7233242289075" required></div>
+<div><label id="p3-label-x2" for="p3-x2">Position x₂ from A (m)</label><input type="number" id="p3-x2" min="0" max="1000000" step="any" value="2.1336" required></div>
+<div><label id="p3-right-label">Right falling ramp r (m)</label><output class="p2-span" id="p3-right">—</output></div>
+</div><div class="actions"><button type="button" id="p3-reset">Reset example values</button><span class="status" id="p3-status" role="status" aria-live="polite"></span></div>
+<p class="note">Original example: L = 10 ft; a = 3 ft; c = 4 ft; r = 3 ft; w = 2 kip/ft; P₁ = P₂ = 15 kip at 3 ft and 7 ft. The right ramp is L − a − c. Zero-width sections are allowed.</p>
+</form></div>
+<div class="results" aria-live="polite">
+<h3>Calculated support reactions</h3><div class="result-grid">
+<div class="result"><small>Pin A · horizontal (Aₓ)</small><strong id="p3-out-Ax">—</strong></div>
+<div class="result"><small>Pin A · vertical (Aᵧ)</small><strong id="p3-out-Ay">—</strong></div>
+<div class="result"><small>Roller B · vertical (Bᵧ)</small><strong id="p3-out-By">—</strong></div>
+</div>
+<h3>Equivalent distributed loads</h3><div class="p3-table-wrap"><table class="p3-table"><thead><tr><th>Load region</th><th id="p3-force-head">Force (kN)</th><th id="p3-length-head">Position (m)</th></tr></thead><tbody id="p3-loads"></tbody></table></div>
+<h3 style="margin-top:18px">Step-by-step equilibrium calculation</h3><div id="p3-steps" class="steps"></div><p id="p3-check" class="check"></p>
+</div></section>
+<footer>Statics of Rigid Bodies &nbsp;·&nbsp; Problems P1, P2 &amp; P3 &nbsp;·&nbsp; Educational equilibrium model</footer>
+</main>
+<script>
+"use strict";
+const p1Fields = ["L","b","P1","x1","P2","x2","P3","x3"];
+const p1Get = id => document.getElementById("p1-" + id);
+const p1F = (n,d=4) => (Math.abs(n)<0.5*10**(-d)?0:n).toFixed(d);
+const p1Direction = n => Math.abs(n)<0.00005?"—":n>0?"↑":"↓";
+const p1LengthScale={m:1,cm:100,mm:1000,ft:1/0.3048,in:1/0.0254};
+const p1ForceScale={kN:1,N:1000,lb:1/0.0044482216152605,kip:1/4.4482216152605};
+const p1LengthLabels={L:"Total beam length L",b:"Support B distance b",x1:"Position x₁",x2:"Position x₂",x3:"Position x₃"};
+const p1ForceLabels={P1:"Load P₁",P2:"Load P₂",P3:"Load P₃"};
+let p1LengthUnit="m",p1ForceUnit="kN";
+const p1LengthDisplay=n=>String(Number((n*p1LengthScale[p1LengthUnit]).toPrecision(12)));
+const p1ForceDisplay=(n,d=4)=>p1F(n*p1ForceScale[p1ForceUnit],d);
+function p1RefreshUnits(){
+  for(const [k,label] of Object.entries(p1LengthLabels)){
+    p1Get("label-"+k).textContent=label+" ("+p1LengthUnit+")";
+    p1Get(k).min=String((k==="L"||k==="b"?0.000001:0)*p1LengthScale[p1LengthUnit]);
+    p1Get(k).max=String(1000000*p1LengthScale[p1LengthUnit]);
+  }
+  for(const [k,label] of Object.entries(p1ForceLabels)){
+    p1Get("label-"+k).textContent=label+" ("+p1ForceUnit+")";
+    p1Get(k).max=String(1000000*p1ForceScale[p1ForceUnit]);
+  }
+}
+function p1ChangeUnit(kind){
+  const isLength=kind==="length";
+  const scale=isLength?p1LengthScale:p1ForceScale;
+  const old=isLength?p1LengthUnit:p1ForceUnit;
+  const next=p1Get(isLength?"unit":"force-unit").value;
+  if(!Object.prototype.hasOwnProperty.call(scale,next))return;
+  const ratio=scale[next]/scale[old];
+  for(const k of Object.keys(isLength?p1LengthLabels:p1ForceLabels)){
+    const field=p1Get(k);
+    if(Number.isFinite(field.valueAsNumber))field.value=String(Number((field.valueAsNumber*ratio).toPrecision(15)));
+  }
+  if(isLength)p1LengthUnit=next;else p1ForceUnit=next;
+  p1RefreshUnits();solveP1();
+}
+function p1Result(n){return p1ForceDisplay(Math.abs(n))+" "+p1ForceUnit+" "+p1Direction(n);}
+
+function p1Invalid(message,keys){
+  keys.forEach(k=>p1Get(k).setAttribute("aria-invalid","true"));
+  p1Get("status").textContent=message;
+  p1Get("status").classList.add("error");
+  ["Ay","Bx","By"].forEach(k=>p1Get("out-"+k).textContent="—");
+  p1Get("steps").textContent="Correct the inputs to calculate the reactions.";
+  p1Get("check").textContent="";
+  p1Get("drawing").innerHTML='<text x="260" y="140" text-anchor="middle" fill="#536d79" font-size="15">Enter valid geometry and loads.</text>';
+}
+function solveP1(){
+  p1Fields.forEach(k=>p1Get(k).removeAttribute("aria-invalid"));
+  const v=Object.fromEntries(p1Fields.map(k=>[k,p1Get(k).valueAsNumber]));
+  const bad=p1Fields.filter(k=>!Number.isFinite(v[k])||!p1Get(k).validity.valid);
+  if(bad.length){p1Invalid("Enter valid nonnegative numbers within the input limits.",bad);return;}
+  for(const k of Object.keys(p1LengthLabels))v[k]=Number((v[k]/p1LengthScale[p1LengthUnit]).toPrecision(15));
+  for(const k of Object.keys(p1ForceLabels))v[k]=Number((v[k]/p1ForceScale[p1ForceUnit]).toPrecision(15));
+  const {L,b,P1,x1,P2,x2,P3,x3}=v;
+  if(!(L>0&&b>0&&b<=L)){p1Invalid("Require 0 < b ≤ L.",["L","b"]);return;}
+  const positions=[x1,x2,x3], loads=[P1,P2,P3];
+  const outside=["x1","x2","x3"].filter(k=>v[k]<0||v[k]>L);
+  if(outside.length){p1Invalid("Each load position must lie between 0 and L.",outside);return;}
+  const Bx=0, total=P1+P2+P3;
+  const moment=P1*x1+P2*x2+P3*x3;
+  const By=moment/b, Ay=total-By;
+  if(![Bx,By,Ay,moment,total].every(Number.isFinite)){p1Invalid("The values are too large to calculate safely.",p1Fields);return;}
+  p1Get("out-Ay").textContent=p1Result(Ay);
+  p1Get("out-Bx").textContent=p1ForceDisplay(0)+" "+p1ForceUnit;
+  p1Get("out-By").textContent=p1Result(By);
+  p1Get("status").classList.toggle("error",Ay<-0.00005);
+  p1Get("status").textContent=Ay<-0.00005?"Warning: negative roller reaction; an ordinary unrestrained roller would lift off.":"Updated live";
+  const rows=[
+    ["Convert the inputs to SI units","1 "+p1ForceUnit+" = "+Number((1/p1ForceScale[p1ForceUnit]).toPrecision(12))+" kN; 1 "+p1LengthUnit+" = "+Number((1/p1LengthScale[p1LengthUnit]).toPrecision(12))+" m.\n"+loads.map((f,i)=>"P"+(i+1)+" = "+p1F(f,6)+" kN").join(" | ")+"\nL = "+p1F(L,6)+" m; b = "+p1F(b,6)+" m; "+positions.map((x,i)=>"x"+(i+1)+" = "+p1F(x,6)+" m").join(" | ")],
+    ["1. Horizontal equilibrium (ΣFₓ = 0)","Bₓ = 0 kN (no horizontal applied forces)."],
+    ["2. Moments about A (ΣMₐ = 0)", "Bᵧ("+p1F(b,6)+") − "+p1F(P1,6)+"("+p1F(x1,6)+") − "+p1F(P2,6)+"("+p1F(x2,6)+") − "+p1F(P3,6)+"("+p1F(x3,6)+") = 0\nBᵧ = "+p1F(moment,6)+" / "+p1F(b,6)+" = "+p1F(By,6)+" kN"],
+    ["3. Vertical equilibrium (ΣFᵧ = 0)", "Aᵧ + Bᵧ − P₁ − P₂ − P₃ = 0\nAᵧ = "+p1F(total,6)+" − "+p1F(By,6)+" = "+p1F(Ay,6)+" kN"],
+    ["4. Independent moment check about B (ΣMᵦ = 0)", "−Aᵧ b − P₁(x₁−b) − P₂(x₂−b) − P₃(x₃−b)\n= "+p1F(-Ay*b-P1*(x1-b)-P2*(x2-b)-P3*(x3-b))+" kN·m"]
+  ];
+  if(p1ForceUnit!=="kN")rows.push(["Convert the reactions to "+p1ForceUnit,"Aᵧ = "+p1ForceDisplay(Ay)+" "+p1ForceUnit+"; Bₓ = 0 "+p1ForceUnit+"; Bᵧ = "+p1ForceDisplay(By)+" "+p1ForceUnit]);
+  const target=p1Get("steps");target.replaceChildren();
+  rows.forEach(([title,eq])=>{const d=document.createElement("div");d.className="step";const h=document.createElement("b");h.textContent=title;const e=document.createElement("div");e.className="equation";e.textContent=eq;d.append(h,e);target.append(d);});
+  p1Get("check").textContent="Vertical force check: "+p1F(Ay+By-total)+" kN. Total applied load: "+p1F(total,6)+" kN. Calculations use the full input precision; display is rounded.";
+  drawP1(L,b,positions,loads,Ay,By);
+}
+function drawP1(L,b,positions,loads,Ay,By){
+  const start=49,end=472,y=136;
+  const X=x=>start+(end-start)*x/L;
+  const B=X(b);
+  const tx=(x,y,t,fill="#173445",size=12,anchor="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+fill+'" font-size="'+size+'" font-family="Arial">'+t+'</text>';
+  const line=(x1,y1,x2,y2,c="#78909b",w=1,marker="")=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'"'+(marker?' marker-end="url(#p1-arrow-'+marker+')"':'')+'/>';
+  let s='<rect x="'+start+'" y="'+(y-5)+'" width="'+(end-start)+'" height="10" rx="2" fill="#b8ced8" stroke="#102c3e" stroke-width="1.5"/>';
+  s+='<path d="M'+start+' '+(y+5)+' l-12 18 h24 Z M'+B+' '+(y+5)+' l-12 20 h24 Z" fill="#e0e9ed" stroke="#102c3e" stroke-width="1.4"/>';
+  s+='<circle cx="'+(start-6)+'" cy="'+(y+27)+'" r="3.6" fill="none" stroke="#102c3e"/><circle cx="'+(start+6)+'" cy="'+(y+27)+'" r="3.6" fill="none" stroke="#102c3e"/>';
+  s+=line(start-18,y+33,start+18,y+33,"#102c3e",1.4)+line(B-18,y+26,B+18,y+26,"#102c3e",1.4);
+  s+=tx(start,185,"A (roller)")+tx(B,185,"B (pin)");
+  positions.forEach((p,i)=>{
+    const x=X(p),top=37+i*24;
+    s+=line(x,top+4,x,y-8,"#b63e39",2.3,"load");
+    const lx=Math.max(54,Math.min(464,x));
+    s+=tx(lx,top,"P"+(i+1)+" = "+p1ForceDisplay(loads[i],2)+" "+p1ForceUnit,"#b63e39",12);
+  });
+  [[start,Ay,"Aᵧ"],[B,By,"Bᵧ"]].forEach(([x,r,label])=>{
+    if(r>0.00005){s+=line(x,y-12,x,y-76,"#19735e",2.5,"reaction");}
+    else if(r< -0.00005){s+=line(x,y-76,x,y-12,"#19735e",2.5,"reaction");}
+    s+=tx(x,199,label+" "+p1ForceDisplay(r,2)+" "+p1ForceUnit,"#19735e",11);
+  });
+  s+=tx(B,217,"Bₓ = 0 "+p1ForceUnit,"#19735e",11);
+  s+=line(start,230,end,230)+line(start,224,start,236)+line(end,224,end,236)+tx((start+end)/2,224,"L = "+p1LengthDisplay(L)+" "+p1LengthUnit,"#536d79",11);
+  s+=line(start,256,B,256)+line(start,250,start,262)+line(B,250,B,262)+tx((start+B)/2,250,"b = "+p1LengthDisplay(b)+" "+p1LengthUnit,"#536d79",11);
+  s+=tx(260,275,"Load positions: "+positions.map(x=>p1LengthDisplay(x)+" "+p1LengthUnit).join("  |  "),"#536d79",11);
+  p1Get("drawing").innerHTML=s;
+}
+p1Get("form").addEventListener("input",e=>{if(!e||!["p1-unit","p1-force-unit"].includes(e.target?.id))solveP1();});
+p1Get("unit").addEventListener("change",()=>p1ChangeUnit("length"));
+p1Get("force-unit").addEventListener("change",()=>p1ChangeUnit("force"));
+p1Get("form").addEventListener("submit",e=>{e.preventDefault();solveP1();});
+p1Get("reset").addEventListener("click",()=>{p1Get("form").reset();p1LengthUnit="m";p1ForceUnit="kN";p1Get("unit").value="m";p1Get("force-unit").value="kN";p1RefreshUnits();solveP1();});
+solveP1();
+
+
+"use strict";
+// Problem P2: SI-unit equilibrium of a pin-supported beam and vertical cable.
+// Force signs: upward positive; moment counterclockwise positive.
+const p2Fields = ["L","a","b",...Array.from({length:5},(_,i)=>["P"+(i+1),"x"+(i+1)]).flat()];
+const p2Get = id => document.getElementById("p2-"+id);
+const p2Fmt = (n,d=6) => (Math.abs(n)<0.5*10**(-d)?0:n).toFixed(d);
+const p2Arrow = n => n>0?"↑":n<0?"↓":"";
+const p2ForceScale = {kN:1,N:1000,lb:1/0.0044482216152605,kip:1/4.4482216152605};
+const p2ForceFields = ["P1","P2","P3","P4","P5"];
+let p2CurrentForceUnit = "kN";
+const p2ForceValue = (n,d=6) => p2Fmt(n*p2ForceScale[p2CurrentForceUnit],d);
+const p2Force = n => p2ForceValue(Math.abs(n))+" "+p2CurrentForceUnit+" "+p2Arrow(n);
+function p2UpdateForceLabels(){
+  for(const k of p2ForceFields){
+    p2Get("label-"+k).textContent="Load "+k+" ("+p2CurrentForceUnit+")";
+    p2Get(k).max=String(1000000*p2ForceScale[p2CurrentForceUnit]);
+  }
+}
+function p2ChangeForceUnit(){
+  const next=p2Get("force-unit").value;
+  if(!Object.prototype.hasOwnProperty.call(p2ForceScale,next))return;
+  const ratio=p2ForceScale[next]/p2ForceScale[p2CurrentForceUnit];
+  for(const k of p2ForceFields){
+    const field=p2Get(k);
+    if(Number.isFinite(field.valueAsNumber))field.value=String(Number((field.valueAsNumber*ratio).toPrecision(15)));
+  }
+  p2CurrentForceUnit=next;
+  p2UpdateForceLabels();
+  solveP2();
+}
+
+// All equilibrium calculations use meters internally.
+const p2UnitScale = {m:1,cm:100,mm:1000,ft:1/0.3048,in:1/0.0254};
+const p2LengthLabels = {L:"Total beam length L",a:"Pin A position a",b:"Cable B position b",x1:"Position x1",x2:"Position x2",x3:"Position x3",x4:"Position x4",x5:"Position x5"};
+const p2LengthFields = Object.keys(p2LengthLabels);
+let p2CurrentUnit = "m";
+const p2LengthDisplay = meters => String(Number((meters*p2UnitScale[p2CurrentUnit]).toPrecision(12)));
+function p2UpdateLengthLabels(){
+  const multiplier=p2UnitScale[p2CurrentUnit];
+  for(const k of p2LengthFields){
+    p2Get("label-"+k).textContent=p2LengthLabels[k]+" ("+p2CurrentUnit+")";
+    p2Get(k).min=String(k==="L"?0.000001*multiplier:0);
+    p2Get(k).max=String(1000000*multiplier);
+  }
+  p2Get("span-label").textContent="Distance A to B ("+p2CurrentUnit+")";
+}
+function p2ChangeUnit(){
+  const next=p2Get("unit").value;
+  if(!Object.prototype.hasOwnProperty.call(p2UnitScale,next))return;
+  const ratio=p2UnitScale[next]/p2UnitScale[p2CurrentUnit];
+  for(const k of p2LengthFields){
+    const field=p2Get(k);
+    if(Number.isFinite(field.valueAsNumber))field.value=String(Number((field.valueAsNumber*ratio).toPrecision(15)));
+  }
+  p2CurrentUnit=next;
+  p2UpdateLengthLabels();
+  solveP2();
+}
+function p2SetError(message,keys){
+  keys.forEach(key=>p2Get(key).setAttribute("aria-invalid","true"));
+  p2Get("status").textContent=message;
+  p2Get("status").classList.add("error");
+  p2Get("span").textContent="—";
+  ["Ax","Ay","T"].forEach(key=>p2Get("out-"+key).textContent="—");
+  p2Get("tension-label").textContent="Cable BC · tension";
+  p2Get("steps").textContent="Correct the inputs to continue.";
+  p2Get("check").textContent="";
+  p2Get("drawing").innerHTML='<text x="270" y="145" text-anchor="middle" fill="#536d79" font-size="15">Enter valid geometry and loads.</text>';
+}
+
+function solveP2(){
+  p2Fields.forEach(key=>p2Get(key).removeAttribute("aria-invalid"));
+  const v=Object.fromEntries(p2Fields.map(key=>[key,p2Get(key).valueAsNumber]));
+  const invalid=p2Fields.filter(key=>!Number.isFinite(v[key])||!p2Get(key).validity.valid);
+  if(invalid.length){p2SetError("Enter valid nonnegative values within the input limits.",invalid);return;}
+  for(const k of p2LengthFields)v[k]=Number((v[k]/p2UnitScale[p2CurrentUnit]).toPrecision(15));
+  for(const k of p2ForceFields)v[k]=Number((v[k]/p2ForceScale[p2CurrentForceUnit]).toPrecision(15));
+  const {L,a,b}=v;
+  if(!(L>0 && a>=0 && b>a && b<=L)){p2SetError("Geometry requires 0 ≤ a < b ≤ L.",["L","a","b"]);return;}
+  const span=b-a;
+  if(span<0.000001){p2SetError("A and B must be at least 0.000001 m apart.",["a","b"]);return;}
+  const loadKeys=Array.from({length:5},(_,i)=>"x"+(i+1));
+  const outside=loadKeys.filter(key=>v[key]<0||v[key]>L);
+  if(outside.length){p2SetError("All load positions must be on the beam.",outside);return;}
+  const x=loadKeys.map(key=>v[key]);
+  const P=x.map((_,i)=>v["P"+(i+1)]);
+  const distances=x.map(pos=>pos-a);
+  const total=P.reduce((sum,f)=>sum+f,0);
+  const terms=P.map((f,i)=>-f*distances[i]);
+  const loadMoment=terms.reduce((sum,m)=>sum+m,0);
+  // T is positive for a DOWNWARD tensile cable force.
+  const T=loadMoment/span;
+  const Ay=total+T;
+  const Ax=0;
+  if(![T,Ay,total,loadMoment].every(Number.isFinite)){p2SetError("The inputs exceed safe calculation limits.",p2Fields);return;}
+  const tolerance=1e-12*Math.max(1,total,Math.abs(T));
+  const impossible=T< -tolerance;
+  p2Get("span").textContent=p2LengthDisplay(span);
+  p2Get("out-Ax").textContent=p2ForceValue(0)+" "+p2CurrentForceUnit;
+  p2Get("out-Ay").textContent=p2Force(Ay);
+  p2Get("out-T").textContent=impossible?p2ForceValue(T)+" "+p2CurrentForceUnit+" (invalid)":p2Force(-Math.max(T,0));
+  p2Get("tension-label").textContent=impossible?"Cable BC · required signed value":"Cable BC · tension";
+  p2Get("status").classList.toggle("error",impossible);
+  p2Get("status").textContent=impossible?"No physical equilibrium: the cable would need to push upward.":Math.abs(T)<=tolerance?"Updated live · zero cable tension (slack).":"Updated live";
+  const momentLine=terms.map((m,i)=>(i===0?(m<0?"−":""):(m<0?" − ":" + "))+p2Fmt(P[i])+"("+p2Fmt(Math.abs(distances[i]),6)+")").join("");
+  const checkForce=Ay-total-T;
+  const checkMoment=loadMoment-T*span;
+  const rows=[
+    ["1. Horizontal equilibrium (ΣFₓ = 0)","Aₓ = 0 kN (no horizontal applied forces)."],
+    ["2. Convert inputs to SI and find signed moment arms about A","Force input unit: "+p2CurrentForceUnit+". 1 "+p2CurrentForceUnit+" = "+Number((1/p2ForceScale[p2CurrentForceUnit]).toPrecision(12))+" kN.\n"+P.map((f,i)=>"P"+(i+1)+" = "+p2Fmt(f)+" kN").join("  |  ")+"\nLength input unit: "+p2CurrentUnit+". 1 "+p2CurrentUnit+" = "+Number((1/p2UnitScale[p2CurrentUnit]).toPrecision(12))+" m.\n"+distances.map((d,i)=>"d"+(i+1)+" = x"+(i+1)+" − a = "+p2Fmt(d,6)+" m").join("\n")+"\nAB = b − a = "+p2Fmt(span,6)+" m"],
+    ["3. Moment equilibrium about A (ΣMₐ = 0)","−Σ[Pᵢ(xᵢ − a)] − T × (b − a) = 0\n"+momentLine+" − T("+p2Fmt(span,6)+") = 0\nT = "+p2Fmt(loadMoment)+" / "+p2Fmt(span,6)+" = "+p2Fmt(T)+" kN"+(impossible?" (negative: cable cannot push)":" (downward on beam)")],
+    ["4. Vertical equilibrium (ΣFᵧ = 0)","Aᵧ − ("+P.map(f=>p2Fmt(f)).join(" + ")+") − T = 0\nAᵧ = "+p2Fmt(total)+" + ("+p2Fmt(T)+") = "+p2Fmt(Ay)+" kN"]
+  ];
+  if(p2CurrentForceUnit!=="kN")rows.push(["5. Convert reactions to selected force unit","Multiply the SI force results by "+Number(p2ForceScale[p2CurrentForceUnit].toPrecision(12))+" "+p2CurrentForceUnit+"/kN.\nAₓ = "+p2ForceValue(Ax)+" "+p2CurrentForceUnit+"; Aᵧ = "+p2ForceValue(Ay)+" "+p2CurrentForceUnit+"; T = "+p2ForceValue(T)+" "+p2CurrentForceUnit]);
+  const target=p2Get("steps");target.replaceChildren();
+  for(const [heading,eq] of rows){
+    const box=document.createElement("div");box.className="step";
+    const h=document.createElement("b");h.textContent=heading;
+    const e=document.createElement("div");e.className="equation";e.textContent=eq;
+    box.append(h,e);target.append(box);
+  }
+  p2Get("check").textContent="Equilibrium residuals: ΣFᵧ = "+p2Fmt(checkForce)+" kN; ΣMₐ = "+p2Fmt(checkMoment)+" kN·m. "+(impossible?"These are algebraic results only; the tension-only cable cannot provide the required reaction. ":"")+"All calculations use full input precision.";
+  drawP2(L,a,b,x,P,Ay,T,impossible);
+}
+
+function drawP2(L,a,b,x,P,Ay,T,impossible){
+  const left=56,right=484,y=130,X=p=>left+(right-left)*p/L,A=X(a),B=X(b);
+  const safe=t=>String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+  const txt=(x,y,t,fill="#173445",size=12,anchor="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-family="Arial" font-size="'+size+'" fill="'+fill+'">'+safe(t)+'</text>';
+  const line=(x1,y1,x2,y2,c="#78909b",w=1,marker="")=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'" stroke-width="'+w+'"'+(marker?' marker-end="url(#p2-arrow-'+marker+')"':'')+'/>';
+  let s='<rect x="'+left+'" y="'+(y-5)+'" width="'+(right-left)+'" height="10" rx="2" fill="#b8ced8" stroke="#102c3e" stroke-width="1.5"/>';
+  // Each load has a labeled key and a leader, even when positions coincide.
+  x.forEach((pos,i)=>{
+    const px=X(pos),labelX=54+i*108,labelY=20+(i%2)*19;
+    s+=txt(labelX,labelY,"P"+(i+1)+" = "+p2ForceValue(P[i],3),"#b63e39",11);
+    s+=line(labelX,labelY+5,labelX,59,"#b63e39",0.8)+line(labelX,59,px,76,"#b63e39",0.8);
+    if(P[i]>0)s+=line(px,76,px,y-7,"#b63e39",2.1,"load");
+    else s+='<circle cx="'+px+'" cy="'+(y-8)+'" r="2.3" fill="#b63e39"/>';
+  });
+  // Pin and cable are shown schematically in pale gray, with reactions in green.
+  s+='<path d="M'+A+' '+(y+5)+' l-12 18 h24 Z" fill="#e0e9ed" stroke="#102c3e" stroke-width="1.4"/>';
+  s+=line(A-16,y+24,A+16,y+24,"#102c3e",1.3);
+  s+='<line x1="'+B+'" y1="'+(y+5)+'" x2="'+B+'" y2="211" stroke="#879ba4" stroke-width="1.4" stroke-dasharray="4 3"/>';
+  s+=line(B-13,211,B+13,211,"#102c3e",1.4);
+  if(Ay>0)s+=line(A,199,A,y+28,"#19735e",2.4,"reaction");
+  else if(Ay<0)s+=line(A,y+28,A,199,"#19735e",2.4,"reaction");
+  if(T>0)s+=line(B,y+9,B,196,"#19735e",2.4,"reaction");
+  else if(impossible)s+=line(B,196,B,y+9,"#b63e39",2.2,"load");
+  s+=txt(A-7,y-13,"A","#173445",13,"end")+txt(B+7,y-13,"B","#173445",13,"start");
+  s+=txt(B,226,"C","#173445",12);
+  s+=txt(20,185,"Aₓ = 0","#19735e",12,"start")+txt(20,202,"Aᵧ = "+p2ForceValue(Ay,3)+" "+p2CurrentForceUnit, "#19735e",12,"start");
+  s+=txt(20,219,"T = "+p2ForceValue(T,3)+" "+p2CurrentForceUnit,impossible?"#b63e39":"#19735e",12,"start");
+  s+=line(left,244,right,244)+line(left,238,left,250)+line(right,238,right,250)+txt(270,238,"L = "+p2LengthDisplay(L)+" "+p2CurrentUnit,"#536d79",11);
+  s+=line(A,270,B,270)+line(A,264,A,276)+line(B,264,B,276)+txt(270,262,"AB = "+p2LengthDisplay(b-a)+" "+p2CurrentUnit,"#536d79",11);
+  s+=txt(270,290,"A at "+p2LengthDisplay(a)+" "+p2CurrentUnit+"  |  B at "+p2LengthDisplay(b)+" "+p2CurrentUnit,"#536d79",11);
+  s+=txt(270,305,"Downward loads and vertical cable • "+p2CurrentForceUnit+", "+p2CurrentUnit,"#536d79",10);
+  p2Get("drawing").innerHTML=s;
+}
+p2Get("form").addEventListener("input",event=>{if(!event||(event.target!==p2Get("unit")&&event.target!==p2Get("force-unit")))solveP2();});
+p2Get("unit").addEventListener("change",p2ChangeUnit);
+p2Get("force-unit").addEventListener("change",p2ChangeForceUnit);
+p2Get("form").addEventListener("submit",event=>{event.preventDefault();solveP2();});
+p2Get("reset").addEventListener("click",()=>{p2Get("form").reset();p2CurrentUnit="m";p2Get("unit").value="m";p2UpdateLengthLabels();p2CurrentForceUnit="kN";p2Get("force-unit").value="kN";p2UpdateForceLabels();solveP2();});
+solveP2();
+
+
+
+// P3 — All mechanics are evaluated in kN and meters.
+const p3Get=k=>document.getElementById("p3-"+k);
+const p3LengthScale={m:1,cm:100,mm:1000,ft:1/.3048,in:1/.0254};
+const p3ForceScale={kN:1,N:1000,lb:1/.0044482216152605,kip:1/4.4482216152605};
+const p3LengthLabels={L:"Total beam length L",a:"Left rising ramp a",c:"Flat load width c",x1:"Position x₁ from A",x2:"Position x₂ from A"};
+const p3ForceLabels={P1:"Point load P₁",P2:"Point load P₂"};
+const p3Fields=[...Object.keys(p3LengthLabels),...Object.keys(p3ForceLabels),"w"];
+let p3LU="m",p3FU="kN";
+const p3Num=n=>String(Number(n.toPrecision(12)));
+const p3Fmt=(n,d=6)=>Math.abs(n)>=1e9||(n!==0&&Math.abs(n)<1e-5)?n.toExponential(4):(Math.abs(n)<.5*10**(-d)?0:n).toFixed(d);
+const p3Len=n=>p3Num(n*p3LengthScale[p3LU]);
+const p3Force=n=>p3Fmt(n*p3ForceScale[p3FU]);
+const p3Int=n=>p3Num(n*p3ForceScale[p3FU]/p3LengthScale[p3LU]);
+const p3IS=()=>p3ForceScale[p3FU]/p3LengthScale[p3LU];
+function p3LabelUnits(){
+  for(const [k,label] of Object.entries(p3LengthLabels)){
+    p3Get("label-"+k).textContent=label+" ("+p3LU+")";
+    p3Get(k).min=String((k==="L"?1e-6:0)*p3LengthScale[p3LU]);
+    p3Get(k).max=String(1e6*p3LengthScale[p3LU]);
+  }
+  for(const [k,label] of Object.entries(p3ForceLabels)){
+    p3Get("label-"+k).textContent=label+" ("+p3FU+")";
+    p3Get(k).max=String(1e6*p3ForceScale[p3FU]);
+  }
+  p3Get("label-w").textContent="Peak load intensity w ("+p3FU+"/"+p3LU+")";
+  p3Get("w").max=String(1e6*p3IS());
+  p3Get("right-label").textContent="Right falling ramp r ("+p3LU+")";
+  p3Get("force-head").textContent="Force ("+p3FU+")";
+  p3Get("length-head").textContent="Position ("+p3LU+")";
+}
+function p3ChangeUnit(){
+  const nextL=p3Get("unit").value,nextF=p3Get("force-unit").value;
+  if(!Object.hasOwn(p3LengthScale,nextL)||!Object.hasOwn(p3ForceScale,nextF))return;
+  const l=p3LengthScale[nextL]/p3LengthScale[p3LU],f=p3ForceScale[nextF]/p3ForceScale[p3FU];
+  for(const k of p3Fields){
+    const n=p3Get(k);if(Number.isFinite(n.valueAsNumber)){
+      const ratio=k==="w"?f/l:Object.hasOwn(p3LengthLabels,k)?l:f;
+      n.value=String(Number((n.valueAsNumber*ratio).toPrecision(15)));
+    }
+  }
+  p3LU=nextL;p3FU=nextF;p3LabelUnits();solveP3();
+}
+function p3Error(msg,keys){
+  for(const k of keys)p3Get(k).setAttribute("aria-invalid","true");
+  p3Get("status").classList.add("error");p3Get("status").textContent=msg;
+  for(const k of ["Ax","Ay","By"])p3Get("out-"+k).textContent="—";
+  p3Get("right").textContent="—";p3Get("loads").replaceChildren();
+  p3Get("steps").textContent="Correct the inputs to continue.";p3Get("check").textContent="";
+  const msgSvg='<text x="270" y="105" text-anchor="middle" fill="#536d79" font-size="14">Enter valid beam dimensions and loads.</text>';
+  p3Get("drawing").innerHTML=msgSvg;p3Get("equivalent").innerHTML=msgSvg;
+}
+function solveP3(){
+  p3Fields.forEach(k=>p3Get(k).removeAttribute("aria-invalid"));
+  const v=Object.fromEntries(p3Fields.map(k=>[k,p3Get(k).valueAsNumber]));
+  const invalid=p3Fields.filter(k=>!Number.isFinite(v[k])||!p3Get(k).validity.valid);
+  if(invalid.length){p3Error("Enter finite, nonnegative values within the allowed limits.",invalid);return;}
+  for(const k of Object.keys(p3LengthLabels))v[k]=Number((v[k]/p3LengthScale[p3LU]).toPrecision(15));
+  for(const k of Object.keys(p3ForceLabels))v[k]=Number((v[k]/p3ForceScale[p3FU]).toPrecision(15));
+  v.w=Number((v.w/p3IS()).toPrecision(15));
+  let {L,a,c,w,P1,P2,x1,x2}=v;
+  const tol=1e-12*Math.max(1,L);
+  if(!(L>0&&a>=0&&c>=0&&a+c<=L+tol)){p3Error("The ramp and flat widths must fit on the beam.",["L","a","c"]);return;}
+  if(a>L)a=L;
+  if(a+c>L)c=L-a;
+  if(x1>L+tol||x2>L+tol){p3Error("Both point loads must lie on the beam.",["x1","x2"]);return;}
+  x1=Math.min(x1,L);x2=Math.min(x2,L);
+  const r=Math.max(0,L-a-c);
+  const W=[w*a/2,w*c,w*r/2],X=[2*a/3,a+c/2,a+c+r/3];
+  const total=P1+P2+W.reduce((s,n)=>s+n,0);
+  const M=P1*x1+P2*x2+W.reduce((s,n,i)=>s+n*X[i],0);
+  const By=M/L,Ay=total-By,Ax=0;
+  if(![...W,...X,total,M,By,Ay].every(Number.isFinite)){p3Error("Inputs exceed safe calculation limits.",p3Fields);return;}
+  const small=n=>Math.abs(n)<1e-12*Math.max(1,total)?0:n;
+  p3Get("out-Ax").textContent=p3Force(0)+" "+p3FU;
+  p3Get("out-Ay").textContent=p3Force(Math.abs(small(Ay)))+" "+p3FU+(small(Ay)>0?" ↑":small(Ay)<0?" ↓":"");
+  p3Get("out-By").textContent=p3Force(Math.abs(small(By)))+" "+p3FU+(small(By)>0?" ↑":small(By)<0?" ↓":"");
+  p3Get("right").textContent=p3Len(r);
+  p3Get("status").classList.toggle("error",false);p3Get("status").textContent="Updated live";
+  const tb=p3Get("loads");tb.replaceChildren();
+  ["W₁ · left triangle","W₂ · rectangle","W₃ · right triangle"].forEach((name,i)=>{
+    const tr=document.createElement("tr");
+    [name,p3Force(W[i]),W[i]===0?"—":p3Len(X[i])].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.append(td);});tb.append(tr);
+  });
+  const fm=p3Fmt;
+  const rows=[
+    ["1. Convert inputs to SI","1 "+p3FU+" = "+p3Num(1/p3ForceScale[p3FU])+" kN; 1 "+p3LU+" = "+p3Num(1/p3LengthScale[p3LU])+" m.\nL = "+fm(L)+" m; a = "+fm(a)+" m; c = "+fm(c)+" m; r = L − a − c = "+fm(r)+" m.\nw = "+fm(w)+" kN/m; P₁ = "+fm(P1)+" kN at "+fm(x1)+" m; P₂ = "+fm(P2)+" kN at "+fm(x2)+" m."],
+    ["2. Replace distributed loads with equivalent forces","W₁ = ½wa = ½("+fm(w)+")("+fm(a)+") = "+fm(W[0])+" kN\nxW₁ = 2a/3 = "+fm(X[0])+" m\nW₂ = wc = ("+fm(w)+")("+fm(c)+") = "+fm(W[1])+" kN\nxW₂ = a + c/2 = "+fm(X[1])+" m\nW₃ = ½wr = ½("+fm(w)+")("+fm(r)+") = "+fm(W[2])+" kN\nxW₃ = a + c + r/3 = "+fm(X[2])+" m\nZero-area components exert no force."],
+    ["3. Horizontal equilibrium (ΣFₓ = 0)","Aₓ = 0 kN"],
+    ["4. Moments about A (ΣMₐ = 0)","BᵧL − P₁x₁ − P₂x₂ − W₁xW₁ − W₂xW₂ − W₃xW₃ = 0\nBᵧ("+fm(L)+") − "+fm(P1)+"("+fm(x1)+") − "+fm(P2)+"("+fm(x2)+") − "+W.map((n,i)=>fm(n)+"("+fm(X[i])+")").join(" − ")+" = 0\nBᵧ = "+fm(M)+" / "+fm(L)+" = "+fm(By)+" kN"],
+    ["5. Vertical equilibrium (ΣFᵧ = 0)","Aᵧ + Bᵧ − P₁ − P₂ − W₁ − W₂ − W₃ = 0\nAᵧ = "+fm(total)+" − "+fm(By)+" = "+fm(Ay)+" kN"]
+  ];
+  if(p3FU!=="kN")rows.push(["6. Convert reactions to selected unit","Aₓ = 0 "+p3FU+"; Aᵧ = "+p3Force(Ay)+" "+p3FU+"; Bᵧ = "+p3Force(By)+" "+p3FU]);
+  const steps=p3Get("steps");steps.replaceChildren();
+  for(const [h,t] of rows){const d=document.createElement("div"),b=document.createElement("b"),e=document.createElement("div");d.className="step";b.textContent=h;e.className="equation";e.textContent=t;d.append(b,e);steps.append(d);}
+  p3Get("check").textContent="Equilibrium checks: ΣFᵧ = "+p3Fmt(small(Ay+By-total))+" kN; ΣMₐ = "+p3Fmt(Math.abs(By*L-M)<1e-10*Math.max(1,M)?0:By*L-M)+" kN·m. Calculations use full input precision.";
+  drawP3({L,a,c,r,w,P1,P2,x1,x2,W,X,Ay:small(Ay),By:small(By)});
+}
+function drawP3({L,a,c,r,w,P1,P2,x1,x2,W,X,Ay,By}){
+  const left=52,right=488,px=x=>left+(right-left)*x/L;
+  const txt=(x,y,t,col="#173445",size=12,anchor="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="'+col+'" font-family="Arial" font-size="'+size+'">'+String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")+'</text>';
+  const line=(x1,y1,x2,y2,col="#78909b",width=1,marker="")=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+col+'" stroke-width="'+width+'"'+(marker?' marker-end="url(#'+marker+')"':'')+'/>';
+  const beam=y=>'<rect x="'+left+'" y="'+y+'" width="'+(right-left)+'" height="8" rx="2" fill="#b8ced8" stroke="#102c3e" stroke-width="1.5"/>';
+  const supports=y=>'<path d="M'+left+' '+(y+8)+' l-12 19 h24 Z M'+right+' '+(y+8)+' l-12 15 h24 Z" fill="#e0e9ed" stroke="#102c3e"/><circle cx="'+(right-6)+'" cy="'+(y+28)+'" r="3.5" fill="none" stroke="#102c3e"/><circle cx="'+(right+6)+'" cy="'+(y+28)+'" r="3.5" fill="none" stroke="#102c3e"/>'+line(left-18,y+28,left+18,y+28)+line(right-18,y+33,right+18,y+33)+txt(left,y+46,"A (pin)")+txt(right,y+46,"B (roller)");
+  let y=136,top=84;
+  let s=beam(y)+supports(y)+txt(270,69,"w = "+p3Int(w)+" "+p3FU+"/"+p3LU,"#27647e",13);
+  if(w>0){
+    s+='<path d="M'+left+' '+y+' L'+px(a)+' '+top+' L'+px(a+c)+' '+top+' L'+right+' '+y+' Z" fill="#27647e" fill-opacity=".12" stroke="#27647e" stroke-width="1.5"/>';
+    for(let i=0;i<=24;i++){const x=L*i/24;let h;
+      if(x<a&&a>0)h=x/a;else if(x<=a+c||r===0)h=1;else h=(L-x)/r;
+      if(h>0.05)s+=line(px(x),y-(y-top)*h,px(x),y-3,"#27647e",1.2,"p3-dist-arrow");
+    }
+  }
+  [[P1,x1,1,17],[P2,x2,2,38]].forEach(([p,x,i,ty])=>{
+    const pos=px(x),label= Math.max(82,Math.min(458,pos));
+    s+=txt(label,ty,"P"+i+" = "+p3Num(p*p3ForceScale[p3FU])+" "+p3FU,"#b63e39",12);
+    if(p>0)s+=line(pos,ty+5,pos,y-4,"#b63e39",2,"p3-load-arrow");
+  });
+  s+=line(left,198,right,198)+line(left,193,left,204)+line(right,193,right,204)+txt(270,192,"L = "+p3Len(L)+" "+p3LU);
+  s+=txt(270,221,"a = "+p3Len(a)+" | c = "+p3Len(c)+" | r = "+p3Len(r)+" "+p3LU,"#536d79",12);
+  s+=txt(270,241,"Point positions: "+p3Len(x1)+" and "+p3Len(x2)+" "+p3LU,"#536d79",11);
+  p3Get("drawing").innerHTML=s;
+  y=116;s=beam(y);
+  const loads=[["W₁",W[0],X[0]],["P₁",P1,x1],["W₂",W[1],X[1]],["P₂",P2,x2],["W₃",W[2],X[2]]];
+  loads.forEach(([n,f,x],i)=>{const pos=px(x),lx=54+i*108,ty=17+(i%2)*18;
+    s+=txt(lx,ty,n+" = "+p3Num(f*p3ForceScale[p3FU]),"#b63e39",11);
+    if(f>0)s+=line(lx,ty+4,pos,57,"#b63e39",.8)+line(pos,57,pos,y-4,"#b63e39",2,"p3-fbd-load");
+    else s+=txt(lx,ty+13,"zero","#536d79",10);
+  });
+  [[left,Ay,"Aᵧ"],[right,By,"Bᵧ"]].forEach(([x,f,n])=>{if(f>0)s+=line(x,y+58,x,y+10,"#19735e",2.2,"p3-fbd-reaction");else if(f<0)s+=line(x,y+10,x,y+58,"#19735e",2.2,"p3-fbd-reaction");s+=txt(x===left?100:440,184,n+" = "+p3Num(f*p3ForceScale[p3FU])+" "+p3FU,"#19735e",11);});
+  s+=txt(270,150,"Aₓ = 0 "+p3FU,"#19735e",12)+txt(270,208,"Load values in "+p3FU+" · positions measured from A","#536d79",11);
+  p3Get("equivalent").innerHTML=s;
+}
+p3Get("form").addEventListener("input",e=>{if(!e||!["p3-unit","p3-force-unit"].includes(e.target?.id))solveP3();});
+p3Get("unit").addEventListener("change",p3ChangeUnit);
+p3Get("force-unit").addEventListener("change",p3ChangeUnit);
+p3Get("form").addEventListener("submit",e=>{e.preventDefault();solveP3();});
+p3Get("reset").addEventListener("click",()=>{p3Get("form").reset();p3LU="m";p3FU="kN";p3Get("unit").value="m";p3Get("force-unit").value="kN";p3LabelUnits();solveP3();});
+p3LabelUnits();solveP3();
+
+</script>
+</body>
+</html>
